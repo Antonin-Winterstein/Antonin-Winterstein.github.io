@@ -27,7 +27,7 @@ multisite en sous-dossiers : un seul domaine, un canal pour le réseau à la rac
 par centre dans son dossier.
 
 ```
-/                 accueil + AIBSDKWorker.js, portée /          (canal du réseau)
+/                 accueil + AIBSDKWorker.js, portée /          (canal de prod du site)
 /paris/           page + AIBSDKWorker.js, portée /paris/
 /rome/            page seule, portée /rome/ avec le AIBSDKWorker.js de la racine
 /berlin/          page + AIBSDKWorker.js, portée /berlin/
@@ -62,7 +62,7 @@ d'installation officiel, rendu inerte par `type="text/plain"` : le navigateur ne
 SDK et n'abonne personne, mais la vérification lit cette balise comme le code posé sur la page.
 `demo/AIBSDKWorker.js` contient la ligne officielle. Quand le code pointe vers le dossier, la
 vérification passe. Quand il pointe vers la racine, elle lit le `AIBSDKWorker.js` de la racine,
-qui est la version modifiée du banc, et elle échoue.
+qui charge le worker de la prod et non celui de l'instance de test, et elle échoue.
 
 Le panneau « Notifications sur ce domaine » (`assets/push-panel.js`) affiche cet état sur
 l'accueil et sur chaque page de centre : l'autorisation du domaine, puis un voyant pour le
@@ -74,16 +74,18 @@ réseau et pour chaque centre.
 
 ### Branchement sur une instance de test
 
-Pendant le test, les notifications passent par une instance de test, joignable par un tunnel :
+Les pages de Paris, Rome et Berlin font passer leurs notifications par une instance de test,
+joignable par un tunnel :
 
 - `assets/aib-local.js` redirige vers le tunnel les appels de notifications faits par la page.
   Le chatbot n'est pas concerné.
-- Chaque `AIBSDKWorker.js`, celui de la racine compris, fait la même redirection, puis ignore
-  les statistiques d'affichage et de clic.
+- Les `AIBSDKWorker.js` de Paris et de Berlin font la même redirection, puis ignorent les
+  statistiques d'affichage et de clic. Rome utilise le worker de la racine, qui charge celui
+  de la prod depuis le 07/12/2026 : si le test de Rome reprend, ses statistiques d'affichage
+  et de clic sont envoyées à la prod.
 
-L'accueil, les pages et les workers chargent une version modifiée du SDK, rangée dans
-`assets/sdk/`. Cette version garde un état par canal et demande l'accord du visiteur pour
-chaque canal.
+Ces pages chargent une version modifiée du SDK, rangée dans `assets/sdk/`. Cette version garde
+un état par canal et demande l'accord du visiteur pour chaque canal.
 
 Si l'adresse du tunnel change, la commande suivante liste les fichiers à mettre à jour :
 
@@ -94,13 +96,12 @@ grep -rl pinggy.link --exclude-dir=.git .
 Pendant que le tunnel est ouvert, l'instance de test est joignable depuis internet. Le tunnel
 ne doit tourner que pendant un test.
 
-### Revenir à l'intégration d'origine
+### L'accueil sur la prod
 
-L'accueil garde l'intégration d'origine des notifications en commentaire. Pour la rétablir :
-
-1. retirer le commentaire, et supprimer les balises du canal du réseau juste en dessous ;
-2. remettre dans `AIBSDKWorker.js`, à la racine, son contenu d'origine : une seule ligne
-   `importScripts`, visible dans l'historique git du fichier.
+Depuis le 07/12/2026, l'accueil a retrouvé l'intégration d'origine des notifications : le SDK
+servi par app.allinbox.com, le canal de prod du site et, à la racine, un `AIBSDKWorker.js`
+réduit à sa ligne `importScripts` officielle. Le canal du réseau du test n'existait que dans
+la base de l'instance de test, et ses balises sont retirées de l'accueil.
 
 ## Icônes
 
